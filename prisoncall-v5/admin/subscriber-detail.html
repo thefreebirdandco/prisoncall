@@ -154,6 +154,10 @@ function render() {
               <span class="info-value">${formatInterval(sub.plan_interval)}</span>
             </div>
             <div class="info-row">
+              <span class="info-label">Lifetime Protection</span>
+              <span class="info-value">${lifetimeProtectionLabel(sub.has_lifetime_protection)}</span>
+            </div>
+            <div class="info-row">
               <span class="info-label">Assigned Mobile</span>
               <div style="display:flex;align-items:center;gap:8px;margin-top:3px">
                 <span class="info-value info-value--mono">${esc(formatMobile(sub.assigned_mobile))}</span>
@@ -243,6 +247,13 @@ function render() {
       } catch { showToast('Failed to save notes', 'error'); }
     });
   }
+}
+
+// Display only. Same true/false rule submit-transfer already uses.
+function lifetimeProtectionLabel(val) {
+  return val === true
+    ? '<span style="color:#065F46;font-weight:700">Yes</span>'
+    : '<span style="color:#92400E;font-weight:700">No</span>';
 }
 
 // "monthly" → "Monthly" | "half_yearly" → "Half-Yearly"
