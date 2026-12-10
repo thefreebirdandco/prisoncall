@@ -53,7 +53,9 @@ const PIXEL_SNIPPET = `
  * Preview (*.pages.dev) and local wrangler hosts are skipped so test
  * visits are not recorded.
  */
-const GA_MEASUREMENT_ID = 'G-3GM2MTF9M7';
+/* G-3GM2MTF9M7 was merged into this Google tag.
+   gtag/js?id=G-3GM2MTF9M7 returns 404; the tag script still sends tid=G-3GM2MTF9M7. */
+const GA_MEASUREMENT_ID = 'GT-MQRDJHWF';
 
 const GA_PRODUCTION_HOSTS = new Set([
   'prisoncall.com.au',
