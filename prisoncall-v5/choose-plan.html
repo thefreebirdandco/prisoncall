@@ -3212,6 +3212,39 @@
     return d.slice(0,4) + ' \u2022\u2022\u2022\u2022 ' + d.slice(-3);
   }
 
+  /* Plan name and price only. Never include the customer's name, email, or mobile. */
+  function planCheckoutParams() {
+    var items = [];
+    var total = 0;
+    var hasPrice = false;
+    entries.forEach(function(e) {
+      var plan = (PRICING && PRICING.plans) ? PRICING.plans[e.planKey] : null;
+      var item = { item_name: (plan && plan.label) ? String(plan.label) : 'Prisoncall plan' };
+      if (plan && plan.price != null && isFinite(Number(plan.price))) {
+        item.price = Number(plan.price);
+        total += item.price;
+        hasPrice = true;
+      }
+      items.push(item);
+    });
+    var params = {
+      currency: 'AUD',
+      items: items.length ? items : [{ item_name: 'Prisoncall plan' }]
+    };
+    if (hasPrice) params.value = Math.round(total * 100) / 100;
+    return params;
+  }
+
+  /* Shopify checkout is a JS redirect, so gtag cannot decorate the URL itself.
+     pcGoToGaCheckout sends begin_checkout and appends the _gl linker param. */
+  function redirectToCheckout(url) {
+    if (typeof window.pcGoToGaCheckout === 'function') {
+      window.pcGoToGaCheckout(url, planCheckoutParams());
+      return;
+    }
+    window.location.href = url;
+  }
+
   /* Module-level checkout function — wires cart entries into a Shopify cartCreate
      via /api/shopify-cart, then redirects to the returned checkoutUrl. */
   function doMainCheckout() {
@@ -3266,7 +3299,7 @@
     .then(function(res){ return res.json(); })
     .then(function(data){
       if(data.checkoutUrl){
-        window.location.href = data.checkoutUrl;
+        redirectToCheckout(data.checkoutUrl);
       } else {
         throw new Error(data.error || 'Unexpected response');
       }

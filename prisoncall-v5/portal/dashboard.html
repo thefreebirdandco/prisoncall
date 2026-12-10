@@ -1195,7 +1195,16 @@
         .then(function (r) { return r.json(); })
         .then(function (data) {
           if (data.checkout_url) {
-            window.location.href = data.checkout_url;
+            var checkoutParams = {
+              currency: 'AUD',
+              value: 19.99,
+              items: [{ item_name: 'Lifetime Protection', price: 19.99 }]
+            };
+            if (typeof window.pcGoToGaCheckout === 'function') {
+              window.pcGoToGaCheckout(data.checkout_url, checkoutParams);
+            } else {
+              window.location.href = data.checkout_url;
+            }
           } else {
             btn.disabled = false;
             btn.textContent = 'Add Protection';

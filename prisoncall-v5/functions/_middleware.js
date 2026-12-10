@@ -48,6 +48,103 @@ const PIXEL_SNIPPET = `
 <!-- End Meta Pixel Code -->
 `;
 
+/**
+ * GA4 is injected beside the pixel, but only on the live storefront.
+ * Preview (*.pages.dev) and local wrangler hosts are skipped so test
+ * visits are not recorded.
+ */
+const GA_MEASUREMENT_ID = 'G-3GM2MTF9M7';
+
+const GA_PRODUCTION_HOSTS = new Set([
+  'prisoncall.com.au',
+  'www.prisoncall.com.au',
+]);
+
+const GA4_SNIPPET = `
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  if (!window.__pcGa4) {
+    window.__pcGa4 = true;
+    gtag('js', new Date());
+    gtag('config', '${GA_MEASUREMENT_ID}', {
+      linker: {
+        domains: ['prisoncall.com.au', 'checkout.prisoncall.com.au'],
+        accept_incoming: true
+      }
+    });
+  }
+</script>
+<script src="/assets/js/ga4.js" defer></script>
+<!-- End Google tag (gtag.js) -->
+`;
+
+const GA_CSP_SOURCES = {
+  'script-src': ['https://www.googletagmanager.com'],
+  'script-src-elem': ['https://www.googletagmanager.com'],
+  'connect-src': [
+    'https://www.googletagmanager.com',
+    'https://www.google-analytics.com',
+    'https://*.google-analytics.com',
+    'https://*.analytics.google.com',
+  ],
+  'img-src': [
+    'https://www.googletagmanager.com',
+    'https://www.google-analytics.com',
+    'https://*.google-analytics.com',
+    'https://*.analytics.google.com',
+  ],
+};
+
+export function isProductionGaHost(hostname) {
+  const host = String(hostname || '').trim().toLowerCase().replace(/\.$/, '');
+  return GA_PRODUCTION_HOSTS.has(host);
+}
+
+export function withGa4Csp(csp) {
+  if (!csp || typeof csp !== 'string') return csp;
+
+  const parts = csp.split(';').map((part) => part.trim()).filter(Boolean);
+  const directives = new Map();
+  const order = [];
+
+  for (const part of parts) {
+    const space = part.indexOf(' ');
+    const name = (space === -1 ? part : part.slice(0, space)).toLowerCase();
+    const value = space === -1 ? '' : part.slice(space + 1).trim();
+    if (!directives.has(name)) order.push(name);
+    directives.set(name, value);
+  }
+
+  const fallback = directives.get('default-src');
+
+  for (const [name, sources] of Object.entries(GA_CSP_SOURCES)) {
+    if (!directives.has(name)) {
+      if (fallback == null) continue;
+      directives.set(name, fallback);
+      order.push(name);
+    }
+    const tokens = new Set(directives.get(name).split(/\s+/).filter(Boolean));
+    for (const source of sources) tokens.add(source);
+    directives.set(name, Array.from(tokens).join(' '));
+  }
+
+  return order.map((name) => {
+    const value = directives.get(name);
+    return value ? `${name} ${value}` : name;
+  }).join('; ');
+}
+
+function requestHostname(request) {
+  try {
+    return new URL(request.url).hostname;
+  } catch (e) {
+    return '';
+  }
+}
+
 export async function onRequest(context) {
   const response = await context.next();
   if (!response) return response;
@@ -58,11 +155,32 @@ export async function onRequest(context) {
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('text/html')) return response;
 
-  return new HTMLRewriter()
+  const loadGa = isProductionGaHost(requestHostname(context.request));
+  let gaInjected = false;
+
+  let rewritten = new HTMLRewriter()
     .on('head', {
       element(element) {
         element.append(PIXEL_SNIPPET, { html: true });
+        if (!loadGa || gaInjected) return;
+        gaInjected = true;
+        element.append(GA4_SNIPPET, { html: true });
       },
     })
     .transform(response);
+
+  if (loadGa) {
+    const csp = rewritten.headers.get('Content-Security-Policy');
+    if (csp) {
+      const headers = new Headers(rewritten.headers);
+      headers.set('Content-Security-Policy', withGa4Csp(csp));
+      rewritten = new Response(rewritten.body, {
+        status: rewritten.status,
+        statusText: rewritten.statusText,
+        headers,
+      });
+    }
+  }
+
+  return rewritten;
 }

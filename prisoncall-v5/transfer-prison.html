@@ -1369,7 +1369,20 @@
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (data.checkout_url) {
-          window.location.href = data.checkout_url;
+          var isLifetime = variantId === '54535991394583';
+          var checkoutParams = {
+            currency: 'AUD',
+            value: isLifetime ? 19.99 : 24.99,
+            items: [{
+              item_name: isLifetime ? 'Lifetime Protection' : 'Transfer fee',
+              price: isLifetime ? 19.99 : 24.99
+            }]
+          };
+          if (typeof window.pcGoToGaCheckout === 'function') {
+            window.pcGoToGaCheckout(data.checkout_url, checkoutParams);
+          } else {
+            window.location.href = data.checkout_url;
+          }
         } else {
           if (lpBtn)  { lpBtn.disabled  = false; lpBtn.textContent  = 'Get Lifetime Protection \u2014 $19.99'; }
           if (feeBtn) { feeBtn.disabled = false; feeBtn.textContent = 'Pay transfer fee \u2014 $24.99'; }
