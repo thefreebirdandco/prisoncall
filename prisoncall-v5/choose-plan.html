@@ -162,6 +162,11 @@
     }
     .trust-av + .trust-av { margin-left: -9px; }
     .trust-text { font-size: 13px; font-weight: 600; color: #1a5c33; line-height: 1.4; transition: opacity 220ms ease; }
+    .star-gold {
+      filter: brightness(0) saturate(100%) invert(71%) sepia(93%) saturate(448%) hue-rotate(358deg) brightness(102%);
+    }
+    .trust-stars { display: flex; gap: 2px; flex-shrink: 0; }
+    .trust-stars img { width: 14px; height: 14px; }
 
     /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
        STEP SECTIONS
@@ -1309,7 +1314,14 @@
       <!-- Trust banner -->
       <div class="trust-banner">
         <div class="trust-avatars" id="trustAvatars"></div>
-        <p class="trust-text" id="trustText"></p>
+        <div class="trust-stars" aria-label="5 out of 5 stars">
+          <img src="assets/icons/feature_icons/icon-star.svg" alt="" class="star-gold">
+          <img src="assets/icons/feature_icons/icon-star.svg" alt="" class="star-gold">
+          <img src="assets/icons/feature_icons/icon-star.svg" alt="" class="star-gold">
+          <img src="assets/icons/feature_icons/icon-star.svg" alt="" class="star-gold">
+          <img src="assets/icons/feature_icons/icon-star.svg" alt="" class="star-gold">
+        </div>
+        <p class="trust-text" id="trustText">Rated 5 stars by Prisoncall families</p>
       </div>
 
       <!-- Gated step flow â€” steps injected by JS -->
@@ -1770,8 +1782,7 @@
       wrap.appendChild(img);
       trustImgs.push(img);
     });
-    document.getElementById('trustText').textContent =
-      set.names[0]+', '+set.names[1]+' & 2,500+ others recommend Prisoncall';
+    document.getElementById('trustText').textContent = 'Rated 5 stars by Prisoncall families';
   })();
 
   /* Cycle all 3 avatars + text simultaneously every 2s */
@@ -1797,7 +1808,7 @@
       /* Update all images */
       trustImgs.forEach(function(img, i){ img.src = 'assets/images/'+newSet.avatars[i]; });
       /* Update text */
-      textEl.textContent = newSet.names[0]+', '+newSet.names[1]+' & 2,500+ others recommend Prisoncall';
+      textEl.textContent = 'Rated 5 stars by Prisoncall families';
       /* Fade in everything at once */
       avWrap.style.opacity = '1';
       textEl.style.opacity = '1';
