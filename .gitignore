@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 *.log
+.wrangler/
+prisoncall-v5/assets/images/hero1_front.png
+prisoncall-v5/assets/images/hero2_front.png
+prisoncall-v5/assets/images/hero3_front.png
